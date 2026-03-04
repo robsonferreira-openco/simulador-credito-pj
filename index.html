@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Crédito PJ | Open Co × Wellhub</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       VARIÁVEIS E RESET
+    ============================================================ */
+    :root {
+      /* Open Co */
+      --openco-green:       #1A7A3C;
+      --openco-green-light: #2ECC71;
+      --openco-green-pale:  #E8F5EE;
+
+      /* Wellhub */
+      --wellhub-pink:       #F2456A;
+      --wellhub-pink-light: #FF7096;
+      --wellhub-pink-pale:  #FEE8ED;
+      --wellhub-olive:      #4A6741;
+
+      /* Neutros */
+      --white:     #FFFFFF;
+      --gray-50:   #F9FAFB;
+      --gray-100:  #F3F4F6;
+      --gray-200:  #E5E7EB;
+      --gray-300:  #D1D5DB;
+      --gray-500:  #6B7280;
+      --gray-700:  #374151;
+      --gray-900:  #111827;
+
+      /* Gradientes */
+      --gradient-hero: linear-gradient(135deg, #1A7A3C 0%, #2ECC71 50%, #F2456A 100%);
+      --gradient-card: linear-gradient(135deg, #1A7A3C 0%, #0F5C2C 100%);
+
+      /* Sombras */
+      --shadow-sm:  0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md:  0 4px 16px rgba(0,0,0,.10);
+      --shadow-lg:  0 10px 40px rgba(0,0,0,.14);
+      --shadow-xl:  0 20px 60px rgba(0,0,0,.18);
+
+      --radius-sm:  8px;
+      --radius-md:  16px;
+      --radius-lg:  24px;
+      --radius-xl:  32px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       HEADER / HERO
+    ============================================================ */
+    .hero {
+      background: var(--gradient-card);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -60px; right: -60px;
+      width: 320px; height: 320px;
+      border-radius: 50%;
+      background: rgba(242, 69, 106, .18);
+      pointer-events: none;
+    }
+
+    .hero::after {
+      content: '';
+      position: absolute;
+      bottom: -80px; left: -80px;
+      width: 400px; height: 400px;
+      border-radius: 50%;
+      background: rgba(46, 204, 113, .12);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 32px 48px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 36px;
+    }
+
+    .brand-logo {
+      height: 36px;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+    }
+
+    .brand-logo.wellhub {
+      height: 30px;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 32px;
+      background: rgba(255,255,255,.35);
+    }
+
+    .brand-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.65);
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .hero-title span {
+      color: var(--openco-green-light);
+    }
+
+    .hero-subtitle {
+      font-size: 16px;
+      color: rgba(255,255,255,.75);
+      max-width: 620px;
+      line-height: 1.6;
+    }
+
+    /* ============================================================
+       LAYOUT PRINCIPAL
+    ============================================================ */
+    .main-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 32px 80px;
+    }
+
+    .simulator-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 820px) {
+      .simulator-grid { grid-template-columns: 1fr; }
+      .main-container { padding: 24px 16px 60px; }
+    }
+
+    /* ============================================================
+       CARDS
+    ============================================================ */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 32px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--openco-green);
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       INPUTS E SLIDERS
+    ============================================================ */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-700);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .field-value {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--openco-green);
+      background: var(--openco-green-pale);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .field-value.pink {
+      color: var(--wellhub-pink);
+      background: var(--wellhub-pink-pale);
+    }
+
+    /* Input de texto/número */
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input[type="text"],
+    .input-wrap input[type="number"],
+    .input-wrap input[type="date"] {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gray-900);
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      background: var(--white);
+    }
+
+    .input-wrap input[type="text"]:focus,
+    .input-wrap input[type="number"]:focus,
+    .input-wrap input[type="date"]:focus {
+      border-color: var(--openco-green);
+      box-shadow: 0 0 0 3px rgba(26,122,60,.12);
+    }
+
+    .input-wrap .unit {
+      position: absolute;
+      right: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-500);
+      pointer-events: none;
+    }
+
+    /* Slider customizado */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--gray-200);
+      outline: none;
+      cursor: pointer;
+      transition: background .2s;
+      margin-top: 8px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--openco-green);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(26,122,60,.35);
+      transition: transform .15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--openco-green);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(26,122,60,.35);
+      border: none;
+      transition: transform .15s;
+    }
+
+    input[type="range"]::-moz-range-thumb:hover { transform: scale(1.2); }
+
+    /* ============================================================
+       RESULTADOS
+    ============================================================ */
+    .results-card {
+      background: var(--gradient-card);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      color: var(--white);
+      box-shadow: var(--shadow-xl);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .results-card::before {
+      content: '';
+      position: absolute;
+      top: -40px; right: -40px;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: rgba(46,204,113,.15);
+      pointer-events: none;
+    }
+
+    .results-card .card-title {
+      color: rgba(255,255,255,.7);
+    }
+
+    .results-card .card-title .dot { background: var(--openco-green-light); }
+
+    .result-main {
+      text-align: center;
+      padding: 24px 0 28px;
+      border-bottom: 1px solid rgba(255,255,255,.15);
+      margin-bottom: 24px;
+    }
+
+    .result-main-label {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.6);
+      margin-bottom: 8px;
+    }
+
+    .result-main-value {
+      font-size: clamp(36px, 5vw, 52px);
+      font-weight: 800;
+      color: var(--white);
+      line-height: 1;
+    }
+
+    .result-main-sub {
+      font-size: 14px;
+      color: rgba(255,255,255,.55);
+      margin-top: 6px;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .result-item {
+      background: rgba(255,255,255,.1);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+
+    .result-item-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.55);
+      margin-bottom: 6px;
+    }
+
+    .result-item-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    .result-item-value.highlight {
+      color: var(--openco-green-light);
+    }
+
+    .result-item-value.highlight-pink {
+      color: #FF9DB5;
+    }
+
+    /* ============================================================
+       TABELA DE AMORTIZAÇÃO
+    ============================================================ */
+    .amort-section {
+      margin-top: 28px;
+    }
+
+    .amort-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--openco-green);
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      transition: opacity .2s;
+    }
+
+    .amort-toggle:hover { opacity: .75; }
+
+    .amort-toggle svg { transition: transform .3s; }
+    .amort-toggle.open svg { transform: rotate(180deg); }
+
+    .amort-table-wrap {
+      display: none;
+      margin-top: 16px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .amort-table-wrap.visible { display: block; }
+
+    .amort-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .amort-table thead {
+      background: var(--openco-green);
+      color: var(--white);
+      position: sticky;
+      top: 0;
+    }
+
+    .amort-table th {
+      padding: 12px 14px;
+      text-align: right;
+      font-weight: 600;
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .amort-table th:first-child { text-align: center; }
+
+    .amort-table td {
+      padding: 10px 14px;
+      text-align: right;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-700);
+    }
+
+    .amort-table td:first-child { text-align: center; font-weight: 600; color: var(--gray-900); }
+
+    .amort-table tbody tr:nth-child(even) { background: var(--gray-50); }
+    .amort-table tbody tr:hover { background: var(--openco-green-pale); }
+
+    /* ============================================================
+       GRÁFICOS
+    ============================================================ */
+    .charts-section {
+      margin-top: 28px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 20px;
+    }
+
+    @media (max-width: 700px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--white);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+    }
+
+    .chart-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray-700);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 220px;
+    }
+
+    /* ============================================================
+       RESUMO RÁPIDO
+    ============================================================ */
+    .summary-box {
+      background: var(--gray-50);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .summary-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .summary-label {
+      font-size: 11px;
+      color: var(--gray-500);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 6px;
+    }
+
+    .summary-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gray-900);
+    }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    .footer {
+      background: var(--gray-900);
+      color: rgba(255,255,255,.5);
+      text-align: center;
+      padding: 24px 32px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .footer strong { color: rgba(255,255,255,.8); }
+
+    /* ============================================================
+       ANIMAÇÕES
+    ============================================================ */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-in { animation: fadeInUp .4s ease both; }
+
+    /* ============================================================
+       TOOLTIP
+    ============================================================ */
+    .tooltip-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .tooltip-icon {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: var(--gray-200);
+      color: var(--gray-500);
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+      margin-left: 4px;
+    }
+
+    .tooltip-text {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gray-900);
+      color: var(--white);
+      font-size: 12px;
+      font-weight: 400;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .2s;
+      z-index: 100;
+    }
+
+    .tooltip-wrap:hover .tooltip-text { opacity: 1; }
+
+    /* ============================================================
+       BOTÕES
+    ============================================================ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      transition: all .2s;
+    }
+
+    .btn-primary {
+      background: var(--openco-green);
+      color: var(--white);
+      box-shadow: 0 4px 12px rgba(26,122,60,.3);
+    }
+
+    .btn-primary:hover {
+      background: #155e30;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(26,122,60,.4);
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--openco-green);
+      border: 1.5px solid var(--openco-green);
+    }
+
+    .btn-outline:hover {
+      background: var(--openco-green-pale);
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+
+    /* ============================================================
+       SEÇÃO FULL-WIDTH
+    ============================================================ */
+    .full-width-section {
+      grid-column: 1 / -1;
+    }
+
+    /* ============================================================
+       SEÇÃO DE DATAS
+    ============================================================ */
+    .dates-section {
+      background: var(--gray-50);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      margin-bottom: 24px;
+      border: 1px solid var(--gray-200);
+    }
+
+    .dates-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray-700);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 16px;
+    }
+
+    .dates-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .date-info {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: 4px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       HERO
+  ============================================================ -->
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="brand-bar">
+        <img src="openco_logo.jpg" alt="Open Co" class="brand-logo" />
+        <div class="brand-divider"></div>
+        <img src="wellhub_logo.png" alt="Wellhub" class="brand-logo wellhub" />
+        <div class="brand-divider"></div>
+        <span class="brand-label">Crédito para Empresas</span>
+      </div>
+      <h1 class="hero-title">
+        Simulador de <span>Crédito PJ</span><br />para Parceiros
+      </h1>
+      <p class="hero-subtitle">
+        Simule sua operação de crédito em tempo real. Preencha os parâmetros de crédito e encontre as melhores condições para academias, studios e demais parceiros Wellhub.
+      </p>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       CONTEÚDO PRINCIPAL
+  ============================================================ -->
+  <main class="main-container">
+
+    <!-- GRID PRINCIPAL -->
+    <div class="simulator-grid">
+
+      <!-- COLUNA ESQUERDA: Inputs do usuário -->
+      <div class="card animate-in">
+        <div class="card-title">
+          <span class="dot"></span>
+          Parâmetros de Crédito
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:0;">
+
+          <!-- Limite (INPUT NUMÉRICO) -->
+          <div class="field-group">
+            <label class="field-label" for="limite">
+              Limite de Crédito
+              <span class="field-value" id="limite_display">R$ 500.000,00</span>
+            </label>
+            <div class="input-wrap">
+              <input type="number" id="limite" min="5000" max="10000000" step="0.01" value="500000" />
+              <span class="unit">R$</span>
+            </div>
+            <div style="font-size:11px;color:var(--gray-500);margin-top:4px;">
+              Intervalo: R$ 5.000,00 a R$ 10.000.000,00
+            </div>
+          </div>
+
+          <!-- Taxa de Juros (SLIDER + INPUT) -->
+          <div class="field-group">
+            <label class="field-label" for="taxa_am">
+              Taxa de Juros a.m.
+              <span class="field-value" id="taxa_am_display">2,50%</span>
+            </label>
+            <div class="input-wrap">
+              <input type="number" id="taxa_am_input" min="1.69" max="3.99" step="0.01" value="2.50" />
+              <span class="unit">%</span>
+            </div>
+            <input type="range" id="taxa_am" min="1.69" max="3.99" step="0.01" value="2.50" />
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-500);margin-top:2px;">
+              <span>1,69%</span>
+              <span>3,99%</span>
+            </div>
+          </div>
+
+          <!-- Prazo (SLIDER + INPUT) -->
+          <div class="field-group">
+            <label class="field-label" for="prazo">
+              Prazo de Pagamento
+              <span class="field-value" id="prazo_display">20 meses</span>
+            </label>
+            <div class="input-wrap">
+              <input type="number" id="prazo_input" min="12" max="28" step="1" value="20" />
+              <span class="unit">meses</span>
+            </div>
+            <input type="range" id="prazo" min="12" max="28" step="1" value="20" />
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-500);margin-top:2px;">
+              <span>12 meses</span>
+              <span>28 meses</span>
+            </div>
+          </div>
+
+          <!-- Tarifa de Cadastro (SLIDER + INPUT) -->
+          <div class="field-group">
+            <label class="field-label" for="tarifa_pct">
+              Tarifa de Cadastro (% do limite)
+              <span class="field-value pink" id="tarifa_pct_display">2,50%</span>
+            </label>
+            <div class="input-wrap">
+              <input type="number" id="tarifa_pct_input" min="0" max="4.99" step="0.01" value="2.50" />
+              <span class="unit">%</span>
+            </div>
+            <input type="range" id="tarifa_pct" min="0" max="4.99" step="0.01" value="2.50" />
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gray-500);margin-top:2px;">
+              <span>0,00%</span>
+              <span>4,99%</span>
+            </div>
+          </div>
+
+          <!-- SEÇÃO DE DATAS -->
+          <div class="dates-section">
+            <div class="dates-section-title">Datas da Operação</div>
+            <div class="dates-grid">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="data_contratacao">
+                  Data de Contratação
+                </label>
+                <div class="input-wrap">
+                  <input type="date" id="data_contratacao" value="2026-03-04" />
+                </div>
+                <div class="date-info" id="data_contratacao_info">Hoje</div>
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label" for="data_primeira_parcela">
+                  Data 1ª Parcela
+                </label>
+                <div class="input-wrap">
+                  <input type="date" id="data_primeira_parcela" value="2026-04-04" />
+                </div>
+                <div class="date-info" id="data_primeira_parcela_info">+1m 1d</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resumo Rápido -->
+          <div class="summary-box">
+            <div class="summary-item">
+              <span class="summary-label">Total Financiado</span>
+              <span class="summary-value" id="summary_financiado">R$ 512.500,00</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Saldo Ajustado</span>
+              <span class="summary-value" id="summary_saldo">R$ 525.745,84</span>
+            </div>
+          </div>
+
+          <div class="actions-row">
+            <button class="btn btn-primary" onclick="exportarPDF()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Exportar
+            </button>
+            <button class="btn btn-outline" onclick="compartilhar()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Compartilhar
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- COLUNA DIREITA: Resultados -->
+      <div class="results-card animate-in" style="animation-delay:.1s;">
+        <div class="card-title">
+          <span class="dot"></span>
+          Resultado da Simulação
+        </div>
+
+        <div class="result-main">
+          <div class="result-main-label">Valor da Parcela Mensal</div>
+          <div class="result-main-value" id="pmt_value">R$ 33.725,09</div>
+          <div class="result-main-sub" id="pmt_sub">20 parcelas</div>
+        </div>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="result-item-label">CET Mensal
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-text">Custo Efetivo Total ao mês</span>
+              </span>
+            </div>
+            <div class="result-item-value highlight" id="cet_mensal">3,03%</div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">CET Anual
+              <span class="tooltip-wrap">
+                <span class="tooltip-icon">?</span>
+                <span class="tooltip-text">Custo Efetivo Total ao ano</span>
+              </span>
+            </div>
+            <div class="result-item-value highlight" id="cet_anual">43,02%</div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Total Pago</div>
+            <div class="result-item-value" id="total_pago">R$ 674.501,73</div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Total de Juros</div>
+            <div class="result-item-value highlight-pink" id="juros_totais">R$ 174.500,98</div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Tarifa Cadastro</div>
+            <div class="result-item-value" id="tarifa_valor">R$ 12.500,00</div>
+          </div>
+          <div class="result-item">
+            <div class="result-item-label">Custo Total</div>
+            <div class="result-item-value highlight-pink" id="custo_total">R$ 174.500,98</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRÁFICOS (full-width) -->
+      <div class="full-width-section charts-section">
+        <div class="card-title" style="margin-bottom:0;">
+          <span class="dot"></span>
+          Visualizações
+        </div>
+        <div class="charts-grid">
+
+          <div class="chart-card">
+            <div class="chart-title">Composição do Custo Total</div>
+            <div class="chart-wrap">
+              <canvas id="chartDonut"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-title">Evolução do Saldo Devedor</div>
+            <div class="chart-wrap">
+              <canvas id="chartSaldo"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-title">Parcela: Principal vs. Juros</div>
+            <div class="chart-wrap">
+              <canvas id="chartParcelas"></canvas>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-title">CET Anual por Prazo (Sensibilidade)</div>
+            <div class="chart-wrap">
+              <canvas id="chartSensibilidade"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TABELA DE AMORTIZAÇÃO (full-width) -->
+      <div class="full-width-section amort-section">
+        <div class="card" style="padding:28px 32px;">
+          <div class="card-title" style="margin-bottom:16px;">
+            <span class="dot"></span>
+            Fluxo de Pagamentos
+          </div>
+          <button class="amort-toggle" id="amort-toggle" onclick="toggleAmort()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            Exibir tabela completa de amortização
+          </button>
+          <div class="amort-table-wrap" id="amort-table-wrap">
+            <table class="amort-table" id="amort-table">
+              <thead>
+                <tr>
+                  <th>Mês</th>
+                  <th>Saldo Inicial</th>
+                  <th>Juros</th>
+                  <th>Amortização</th>
+                  <th>Parcela</th>
+                  <th>Saldo Final</th>
+                </tr>
+              </thead>
+              <tbody id="amort-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /simulator-grid -->
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <p>
+      <strong>Open Co × Wellhub</strong> — Simulador de Crédito PJ &nbsp;|&nbsp;
+      Os valores apresentados são estimativas para fins de simulação. Sujeito a análise de crédito. &nbsp;|&nbsp;
+      CET calculado conforme Resolução CMN nº 3.517/2007. Sem IOF.
+    </p>
+  </footer>
+
+  <!-- ============================================================
+       JAVASCRIPT
+  ============================================================ -->
+  <script>
+  // ============================================================
+  // ESTADO GLOBAL
+  // ============================================================
+  let state = {
+    limite: 500000,
+    taxa_am: 2.50,
+    prazo: 20,
+    tarifa_pct: 2.50,
+    data_contratacao: new Date(2026, 2, 4), // 2026-03-04
+    data_primeira_parcela: new Date(2026, 3, 4), // 2026-04-04
+  };
+
+  let charts = {};
+
+  // ============================================================
+  // UTILITÁRIOS
+  // ============================================================
+  function fmtBRL(v) {
+    return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function fmtPct(v, decimals = 2) {
+    return v.toFixed(decimals).replace('.', ',') + '%';
+  }
+
+  function formatarData(d) {
+    const dia = String(d.getDate()).padStart(2, '0');
+    const mes = String(d.getMonth() + 1).padStart(2, '0');
+    const ano = d.getFullYear();
+    return `${ano}-${mes}-${dia}`;
+  }
+
+  function calcularDiasEntreDatas(d1, d2) {
+    const ms = d2 - d1;
+    return Math.floor(ms / (1000 * 60 * 60 * 24));
+  }
+
+  function descricaoDiasEntreDatas(dias) {
+    if (dias === 0) return 'Hoje';
+    if (dias === 1) return '+1 dia';
+    if (dias < 30) return `+${dias} dias`;
+    const meses = Math.floor(dias / 30);
+    const diasResto = dias % 30;
+    if (diasResto === 0) return `+${meses} mês${meses > 1 ? 'es' : ''}`;
+    return `+${meses}m ${diasResto}d`;
+  }
+
+  // ============================================================
+  // CÁLCULO FINANCEIRO (SEM CARÊNCIA)
+  // ============================================================
+  function calcular(limite, taxa_am_pct, tarifa_pct, prazo, data_contratacao, data_primeira_parcela) {
+    const taxa = taxa_am_pct / 100;
+    const tarifa = limite * (tarifa_pct / 100);
+    const totalFinanciado = limite + tarifa;
+
+    // Calcular dias entre contratação e primeira parcela
+    const deltaD = calcularDiasEntreDatas(data_contratacao, data_primeira_parcela);
+    const diasFracaoMes = deltaD / 30.0;
+
+    // Saldo ajustado para o período inicial
+    const saldoInicialAjustado = totalFinanciado * Math.pow(1 + taxa, diasFracaoMes);
+
+    let pmt;
+    if (taxa === 0) {
+      pmt = saldoInicialAjustado / prazo;
+    } else {
+      pmt = saldoInicialAjustado * taxa / (1 - Math.pow(1 + taxa, -prazo));
+    }
+
+    const totalPago = pmt * prazo;
+    const custoTotal = totalPago - limite;
+    const jurosTotais = custoTotal - tarifa;
+
+    // CET via bisseção
+    function npv(cet) {
+      let v = limite;
+      for (let t = 1; t <= prazo; t++) {
+        v -= pmt / Math.pow(1 + cet, diasFracaoMes + t - 1);
+      }
+      return v;
+    }
+
+    let lo = 0.000001, hi = 10.0, cet = taxa;
+    const npvLo = npv(lo);
+    const npvHi = npv(hi);
+    if (npvLo * npvHi < 0) {
+      for (let i = 0; i < 300; i++) {
+        const mid = (lo + hi) / 2;
+        const npvMid = npv(mid);
+        if (Math.abs(npvMid) < 1e-8) { cet = mid; break; }
+        if (npv(lo) * npvMid < 0) hi = mid; else lo = mid;
+        if (hi - lo < 1e-12) { cet = (lo + hi) / 2; break; }
+      }
+      cet = (lo + hi) / 2;
+    } else {
+      cet = taxa;
+    }
+
+    const cetAnual = Math.pow(1 + cet, 12) - 1;
+
+    return {
+      taxa, tarifa, totalFinanciado, saldoInicialAjustado,
+      pmt, totalPago, custoTotal, jurosTotais,
+      cetMensal: cet, cetAnual, diasFracaoMes,
+    };
+  }
+
+  // Tabela de amortização (sem carência)
+  function gerarAmortizacao(limite, taxa_am_pct, tarifa_pct, prazo, data_contratacao, data_primeira_parcela) {
+    const taxa = taxa_am_pct / 100;
+    const tarifa = limite * (tarifa_pct / 100);
+    const totalFinanciado = limite + tarifa;
+
+    const deltaD = calcularDiasEntreDatas(data_contratacao, data_primeira_parcela);
+    const diasFracaoMes = deltaD / 30.0;
+
+    const saldoInicialAjustado = totalFinanciado * Math.pow(1 + taxa, diasFracaoMes);
+
+    const pmt = taxa === 0
+      ? saldoInicialAjustado / prazo
+      : saldoInicialAjustado * taxa / (1 - Math.pow(1 + taxa, -prazo));
+
+    const rows = [];
+    let saldo = saldoInicialAjustado;
+
+    for (let m = 1; m <= prazo; m++) {
+      const juros = saldo * taxa;
+      const amort = pmt - juros;
+      const saldoFinal = Math.max(0, saldo - amort);
+      rows.push({
+        mes: m, saldoInicial: saldo, juros, amort, parcela: pmt,
+        saldoFinal,
+      });
+      saldo = saldoFinal;
+    }
+
+    return rows;
+  }
+
+  // ============================================================
+  // ATUALIZAR UI
+  // ============================================================
+  function atualizar() {
+    const { taxa_am, tarifa_pct, limite, prazo, data_contratacao, data_primeira_parcela } = state;
+    const r = calcular(limite, taxa_am, tarifa_pct, prazo, data_contratacao, data_primeira_parcela);
+
+    // Resultados principais
+    document.getElementById('pmt_value').textContent = fmtBRL(r.pmt);
+    document.getElementById('pmt_sub').textContent = `${prazo} parcela${prazo > 1 ? 's' : ''}`;
+    document.getElementById('cet_mensal').textContent = fmtPct(r.cetMensal * 100, 4);
+    document.getElementById('cet_anual').textContent = fmtPct(r.cetAnual * 100, 2);
+    document.getElementById('total_pago').textContent = fmtBRL(r.totalPago);
+    document.getElementById('custo_total').textContent = fmtBRL(r.custoTotal);
+    document.getElementById('tarifa_valor').textContent = fmtBRL(r.tarifa);
+    document.getElementById('juros_totais').textContent = fmtBRL(r.jurosTotais);
+
+    // Resumo
+    document.getElementById('summary_financiado').textContent = fmtBRL(r.totalFinanciado);
+    document.getElementById('summary_saldo').textContent = fmtBRL(r.saldoInicialAjustado);
+
+    // Tabela de amortização
+    const rows = gerarAmortizacao(limite, taxa_am, tarifa_pct, prazo, data_contratacao, data_primeira_parcela);
+    const tbody = document.getElementById('amort-tbody');
+    tbody.innerHTML = rows.map(row => `
+      <tr>
+        <td>${row.mes}</td>
+        <td>${fmtBRL(row.saldoInicial)}</td>
+        <td>${fmtBRL(row.juros)}</td>
+        <td>${fmtBRL(row.amort)}</td>
+        <td>${fmtBRL(row.parcela)}</td>
+        <td>${fmtBRL(row.saldoFinal)}</td>
+      </tr>
+    `).join('');
+
+    // Gráficos
+    atualizarGraficos(r, rows);
+  }
+
+  // ============================================================
+  // GRÁFICOS
+  // ============================================================
+  function atualizarGraficos(r, rows) {
+    // 1. Donut - Composição do custo
+    const donutData = {
+      labels: ['Principal (Crédito)', 'Tarifa de Cadastro', 'Juros'],
+      datasets: [{
+        data: [state.limite, r.tarifa, r.jurosTotais],
+        backgroundColor: ['#1A7A3C', '#F2456A', '#FF9DB5'],
+        borderWidth: 0,
+        hoverOffset: 8,
+      }],
+    };
+
+    if (charts.donut) {
+      charts.donut.data = donutData;
+      charts.donut.update('none');
+    } else {
+      charts.donut = new Chart(document.getElementById('chartDonut'), {
+        type: 'doughnut',
+        data: donutData,
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { size: 11, family: 'Inter' }, padding: 12 } },
+            tooltip: {
+              callbacks: {
+                label: ctx => ` ${ctx.label}: ${fmtBRL(ctx.raw)} (${(ctx.raw / r.totalPago * 100).toFixed(1)}%)`,
+              },
+            },
+          },
+          cutout: '65%',
+        },
+      });
+    }
+
+    // 2. Linha - Saldo devedor
+    const allMeses = rows.map(r => `Mês ${r.mes}`);
+    const allSaldos = rows.map(r => r.saldoFinal);
+
+    const saldoData = {
+      labels: ['Início', ...allMeses],
+      datasets: [
+        {
+          label: 'Saldo Devedor',
+          data: [state.limite + r.tarifa, ...allSaldos],
+          borderColor: '#1A7A3C',
+          backgroundColor: 'rgba(26,122,60,.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          pointBackgroundColor: '#1A7A3C',
+        },
+      ],
+    };
+
+    if (charts.saldo) {
+      charts.saldo.data = saldoData;
+      charts.saldo.update('none');
+    } else {
+      charts.saldo = new Chart(document.getElementById('chartSaldo'), {
+        type: 'line',
+        data: saldoData,
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { font: { size: 10 }, maxTicksLimit: 8 } },
+            y: { ticks: { font: { size: 10 }, callback: v => 'R$ ' + (v/1000).toFixed(0) + 'k' } },
+          },
+        },
+      });
+    }
+
+    // 3. Barras empilhadas - Principal vs Juros por parcela
+    const barData = {
+      labels: rows.map(r => `Mês ${r.mes}`),
+      datasets: [
+        {
+          label: 'Amortização',
+          data: rows.map(r => r.amort),
+          backgroundColor: '#1A7A3C',
+          borderRadius: 4,
+        },
+        {
+          label: 'Juros',
+          data: rows.map(r => r.juros),
+          backgroundColor: '#F2456A',
+          borderRadius: 4,
+        },
+      ],
+    };
+
+    if (charts.parcelas) {
+      charts.parcelas.data = barData;
+      charts.parcelas.update('none');
+    } else {
+      charts.parcelas = new Chart(document.getElementById('chartParcelas'), {
+        type: 'bar',
+        data: barData,
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+          scales: {
+            x: { stacked: true, ticks: { font: { size: 9 }, maxTicksLimit: 8 } },
+            y: { stacked: true, ticks: { font: { size: 10 }, callback: v => 'R$ ' + v.toFixed(0) } },
+          },
+        },
+      });
+    }
+
+    // 4. Linha - Sensibilidade CET Anual por prazo
+    const prazos = [];
+    const cetAnuais = [];
+    for (let p = 12; p <= 28; p += 2) {
+      prazos.push(p);
+      const rr = calcular(state.limite, state.taxa_am, state.tarifa_pct, p, state.data_contratacao, state.data_primeira_parcela);
+      cetAnuais.push((rr.cetAnual * 100).toFixed(2));
+    }
+
+    const sensData = {
+      labels: prazos.map(p => `${p}m`),
+      datasets: [{
+        label: 'CET Anual (%)',
+        data: cetAnuais,
+        borderColor: '#F2456A',
+        backgroundColor: 'rgba(242,69,106,.1)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: '#F2456A',
+      }],
+    };
+
+    if (charts.sensibilidade) {
+      charts.sensibilidade.data = sensData;
+      charts.sensibilidade.update('none');
+    } else {
+      charts.sensibilidade = new Chart(document.getElementById('chartSensibilidade'), {
+        type: 'line',
+        data: sensData,
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { font: { size: 10 } } },
+            y: { ticks: { font: { size: 10 }, callback: v => v + '%' } },
+          },
+        },
+      });
+    }
+  }
+
+  // ============================================================
+  // TABELA AMORTIZAÇÃO TOGGLE
+  // ============================================================
+  function toggleAmort() {
+    const wrap = document.getElementById('amort-table-wrap');
+    const btn = document.getElementById('amort-toggle');
+    wrap.classList.toggle('visible');
+    btn.classList.toggle('open');
+  }
+
+  // ============================================================
+  // EXPORTAR / COMPARTILHAR
+  // ============================================================
+  function exportarPDF() {
+    window.print();
+  }
+
+  function compartilhar() {
+    const { taxa_am, tarifa_pct, limite, prazo, data_contratacao, data_primeira_parcela } = state;
+    const url = new URL(window.location.href);
+    url.searchParams.set('limite', limite);
+    url.searchParams.set('taxa', taxa_am);
+    url.searchParams.set('prazo', prazo);
+    url.searchParams.set('tarifa', tarifa_pct);
+    url.searchParams.set('data_contratacao', formatarData(data_contratacao));
+    url.searchParams.set('data_primeira_parcela', formatarData(data_primeira_parcela));
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        alert('Link copiado para a área de transferência!');
+      });
+    } else {
+      prompt('Copie o link abaixo:', url.toString());
+    }
+  }
+
+  // Restaurar parâmetros da URL
+  function restaurarURL() {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('limite'))  { state.limite    = parseFloat(p.get('limite'));  document.getElementById('limite').value    = state.limite; }
+    if (p.get('taxa'))    { state.taxa_am   = parseFloat(p.get('taxa'));    document.getElementById('taxa_am').value   = state.taxa_am; document.getElementById('taxa_am_input').value = state.taxa_am; }
+    if (p.get('prazo'))   { state.prazo     = parseInt(p.get('prazo'));     document.getElementById('prazo').value     = state.prazo; document.getElementById('prazo_input').value = state.prazo; }
+    if (p.get('tarifa'))  { state.tarifa_pct = parseFloat(p.get('tarifa'));  document.getElementById('tarifa_pct').value = state.tarifa_pct; document.getElementById('tarifa_pct_input').value = state.tarifa_pct; }
+    if (p.get('data_contratacao')) { 
+      const d = new Date(p.get('data_contratacao') + 'T00:00:00');
+      state.data_contratacao = d;
+      document.getElementById('data_contratacao').value = p.get('data_contratacao');
+    }
+    if (p.get('data_primeira_parcela')) { 
+      const d = new Date(p.get('data_primeira_parcela') + 'T00:00:00');
+      state.data_primeira_parcela = d;
+      document.getElementById('data_primeira_parcela').value = p.get('data_primeira_parcela');
+    }
+  }
+
+  // ============================================================
+  // BIND DE EVENTOS
+  // ============================================================
+
+  document.getElementById('limite').addEventListener('input', e => {
+    state.limite = parseFloat(e.target.value);
+    document.getElementById('limite_display').textContent = fmtBRL(state.limite);
+    atualizar();
+  });
+
+  document.getElementById('taxa_am').addEventListener('input', e => {
+    state.taxa_am = parseFloat(e.target.value);
+    document.getElementById('taxa_am_input').value = state.taxa_am;
+    document.getElementById('taxa_am_display').textContent = fmtPct(state.taxa_am, 2);
+    atualizar();
+  });
+
+  document.getElementById('taxa_am_input').addEventListener('input', e => {
+    state.taxa_am = parseFloat(e.target.value);
+    document.getElementById('taxa_am').value = state.taxa_am;
+    document.getElementById('taxa_am_display').textContent = fmtPct(state.taxa_am, 2);
+    atualizar();
+  });
+
+  document.getElementById('prazo').addEventListener('input', e => {
+    state.prazo = parseInt(e.target.value);
+    document.getElementById('prazo_input').value = state.prazo;
+    document.getElementById('prazo_display').textContent = state.prazo + ' meses';
+    atualizar();
+  });
+
+  document.getElementById('prazo_input').addEventListener('input', e => {
+    state.prazo = parseInt(e.target.value);
+    document.getElementById('prazo').value = state.prazo;
+    document.getElementById('prazo_display').textContent = state.prazo + ' meses';
+    atualizar();
+  });
+
+  document.getElementById('tarifa_pct').addEventListener('input', e => {
+    state.tarifa_pct = parseFloat(e.target.value);
+    document.getElementById('tarifa_pct_input').value = state.tarifa_pct;
+    document.getElementById('tarifa_pct_display').textContent = fmtPct(state.tarifa_pct, 2);
+    atualizar();
+  });
+
+  document.getElementById('tarifa_pct_input').addEventListener('input', e => {
+    state.tarifa_pct = parseFloat(e.target.value);
+    document.getElementById('tarifa_pct').value = state.tarifa_pct;
+    document.getElementById('tarifa_pct_display').textContent = fmtPct(state.tarifa_pct, 2);
+    atualizar();
+  });
+
+  document.getElementById('data_contratacao').addEventListener('change', e => {
+    const d = new Date(e.target.value + 'T00:00:00');
+    state.data_contratacao = d;
+    document.getElementById('data_contratacao_info').textContent = descricaoDiasEntreDatas(0);
+    atualizar();
+  });
+
+  document.getElementById('data_primeira_parcela').addEventListener('change', e => {
+    const d = new Date(e.target.value + 'T00:00:00');
+    state.data_primeira_parcela = d;
+    const dias = calcularDiasEntreDatas(state.data_contratacao, state.data_primeira_parcela);
+    document.getElementById('data_primeira_parcela_info').textContent = descricaoDiasEntreDatas(dias);
+    atualizar();
+  });
+
+  // ============================================================
+  // INICIALIZAÇÃO
+  // ============================================================
+  restaurarURL();
+  
+  // Atualizar info de datas
+  const dias = calcularDiasEntreDatas(state.data_contratacao, state.data_primeira_parcela);
+  document.getElementById('data_primeira_parcela_info').textContent = descricaoDiasEntreDatas(dias);
+  
+  atualizar();
+  </script>
+
+</body>
+</html>
